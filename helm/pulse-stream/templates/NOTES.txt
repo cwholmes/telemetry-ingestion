@@ -1,0 +1,23 @@
+PulseStream has been deployed to namespace {{ .Release.Namespace }}!
+
+1. Open the Phoenix LiveView Real-Time Dashboard:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "pulse-stream.fullname" . }} 4000:{{ .Values.pipeline.service.httpPort }}
+   -> http://localhost:4000
+
+2. Verify multi-node Erlang cluster formation (libcluster DNS):
+   curl -s http://localhost:4000/api/v1/cluster | jq '{self, connected_peers, node_count, totals}'
+
+{{- if .Values.sampleApp.enabled }}
+3. Interact with the Java Quarkus Sample Telemetry Emitter:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "pulse-stream.fullname" . }}-sample-app 8080:{{ .Values.sampleApp.service.port }}
+   # Trigger an error & high-latency anomaly spike:
+   curl -X POST "http://localhost:8080/api/simulate/spike?count=120&errorRate=0.5"
+   # Trigger a PII redaction burst:
+   curl -X POST "http://localhost:8080/api/simulate/pii?count=25"
+{{- end }}
+
+{{- if .Values.seaweedfs.enabled }}
+4. Browse compressed columnar Zstd (.pscl.zst) chunks in SeaweedFS Filer UI:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "pulse-stream.fullname" . }}-seaweedfs 8888:{{ .Values.seaweedfs.filerPort }}
+   -> http://localhost:8888/buckets/{{ .Values.storage.bucket }}/chunks/
+{{- end }}

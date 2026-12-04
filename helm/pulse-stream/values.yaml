@@ -1,0 +1,96 @@
+# Default values for pulse-stream
+
+nameOverride: ""
+fullnameOverride: ""
+
+pipeline:
+  replicaCount: 3
+  image:
+    repository: pulse-stream
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    httpPort: 4000
+    tcpPort: 9000
+
+  cluster:
+    appName: "pulse_stream"
+    erlangCookie: "pulse_stream_k8s_cluster_cookie_change_me"
+
+  phoenix:
+    host: "localhost"
+    secretKeyBase: "change_me_in_production_pulse_stream_secret_key_base_0123456789abcdef0123456789"
+
+  tuning:
+    maxBufferSize: 10000
+    broadwayProcessors: 4
+    broadwayBatchers: 2
+    broadwayBatchSize: 200
+    broadwayBatchTimeoutMs: 3000
+    zstdLevel: 3
+    httpAcceptors: 32
+    httpMaxConnections: 16384
+
+  resources:
+    requests:
+      cpu: 150m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 768Mi
+
+  autoscaling:
+    enabled: false
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 75
+
+storage:
+  s3Enabled: true
+  # Leave endpoint empty to automatically target the bundled SeaweedFS S3 gateway
+  endpoint: ""
+  bucket: "pulse-stream-logs"
+  region: "us-east-1"
+  accessKey: "pulsestream"
+  secretKey: "pulsestream123"
+
+seaweedfs:
+  enabled: true
+  image:
+    repository: chrislusf/seaweedfs
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  s3Port: 8333
+  filerPort: 8888
+  volumeSizeLimitMB: 256
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+sampleApp:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: pulse-stream-sample-app
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  telemetry:
+    emitEnabled: true
+    emitInterval: "1s"
+    batchSize: 8
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi

@@ -1,0 +1,23 @@
+{{- if .Values.seaweedfs.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pulse-stream.fullname" . }}-seaweedfs
+  labels:
+    {{- include "pulse-stream.labels" . | nindent 4 }}
+    app.kubernetes.io/component: seaweedfs
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: seaweedfs
+  ports:
+    - name: s3
+      port: {{ .Values.seaweedfs.s3Port }}
+      targetPort: s3
+      protocol: TCP
+    - name: filer
+      port: {{ .Values.seaweedfs.filerPort }}
+      targetPort: filer
+      protocol: TCP
+{{- end }}

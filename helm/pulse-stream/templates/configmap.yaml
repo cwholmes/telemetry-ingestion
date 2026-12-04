@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "pulse-stream.fullname" . }}-config
+  labels:
+    {{- include "pulse-stream.labels" . | nindent 4 }}
+data:
+  PORT: {{ .Values.pipeline.service.httpPort | quote }}
+  TCP_INGEST_PORT: {{ .Values.pipeline.service.tcpPort | quote }}
+  TCP_INGEST_ENABLED: "true"
+  PHX_HOST: {{ .Values.pipeline.phoenix.host | quote }}
+  CLUSTER_APP_NAME: {{ .Values.pipeline.cluster.appName | quote }}
+  CLUSTER_DNS_QUERY: {{ include "pulse-stream.headlessDns" . | quote }}
+  MAX_BUFFER_SIZE: {{ .Values.pipeline.tuning.maxBufferSize | quote }}
+  BROADWAY_PROCESSORS: {{ .Values.pipeline.tuning.broadwayProcessors | quote }}
+  BROADWAY_BATCHERS: {{ .Values.pipeline.tuning.broadwayBatchers | quote }}
+  BROADWAY_BATCH_SIZE: {{ .Values.pipeline.tuning.broadwayBatchSize | quote }}
+  BROADWAY_BATCH_TIMEOUT_MS: {{ .Values.pipeline.tuning.broadwayBatchTimeoutMs | quote }}
+  ZSTD_LEVEL: {{ .Values.pipeline.tuning.zstdLevel | quote }}
+  HTTP_ACCEPTORS: {{ .Values.pipeline.tuning.httpAcceptors | quote }}
+  HTTP_MAX_CONNECTIONS: {{ .Values.pipeline.tuning.httpMaxConnections | quote }}
+  S3_ENABLED: {{ .Values.storage.s3Enabled | quote }}
+  S3_ENDPOINT: {{ include "pulse-stream.s3Endpoint" . | quote }}
+  S3_BUCKET: {{ .Values.storage.bucket | quote }}
+  S3_REGION: {{ .Values.storage.region | quote }}

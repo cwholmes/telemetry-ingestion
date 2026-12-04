@@ -1,0 +1,74 @@
+{{- if .Values.seaweedfs.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pulse-stream.fullname" . }}-seaweedfs
+  labels:
+    {{- include "pulse-stream.labels" . | nindent 4 }}
+    app.kubernetes.io/component: seaweedfs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: seaweedfs
+  template:
+    metadata:
+      labels:
+        {{- include "pulse-stream.labels" . | nindent 8 }}
+        app.kubernetes.io/component: seaweedfs
+    spec:
+      containers:
+        - name: seaweedfs
+          image: "{{ .Values.seaweedfs.image.repository }}:{{ .Values.seaweedfs.image.tag }}"
+          imagePullPolicy: {{ .Values.seaweedfs.image.pullPolicy }}
+          args:
+            - server
+            - -dir=/data
+            - -ip.bind=0.0.0.0
+            - -s3
+            - -s3.port={{ .Values.seaweedfs.s3Port }}
+            - -s3.config=/etc/seaweedfs/s3.json
+            - -filer
+            - -filer.port={{ .Values.seaweedfs.filerPort }}
+            - -master.volumeSizeLimitMB={{ .Values.seaweedfs.volumeSizeLimitMB }}
+          ports:
+            - name: s3
+              containerPort: {{ .Values.seaweedfs.s3Port }}
+              protocol: TCP
+            - name: filer
+              containerPort: {{ .Values.seaweedfs.filerPort }}
+              protocol: TCP
+            - name: master
+              containerPort: 9333
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: s3
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: s3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: s3-config
+              mountPath: /etc/seaweedfs
+              readOnly: true
+          resources:
+            {{- toYaml .Values.seaweedfs.resources | nindent 12 }}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: s3-config
+          secret:
+            secretName: {{ include "pulse-stream.fullname" . }}-secrets
+            items:
+              - key: s3.json
+                path: s3.json
+{{- end }}

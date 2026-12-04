@@ -1,0 +1,14 @@
+apiVersion: v2
+name: pulse-stream
+description: Distributed Log & Telemetry Ingestion Pipeline (Elixir/OTP + Rustler NIFs + SeaweedFS S3 + Quarkus Sample Emitter)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - elixir
+  - rust
+  - telemetry
+  - logging
+  - broadway
+  - liveview
+  - kubernetes

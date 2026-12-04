@@ -1,0 +1,58 @@
+{{- if .Values.sampleApp.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pulse-stream.fullname" . }}-sample-app
+  labels:
+    {{- include "pulse-stream.labels" . | nindent 4 }}
+    app.kubernetes.io/component: sample-app
+spec:
+  replicas: {{ .Values.sampleApp.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: sample-app
+  template:
+    metadata:
+      labels:
+        {{- include "pulse-stream.labels" . | nindent 8 }}
+        app.kubernetes.io/component: sample-app
+    spec:
+      containers:
+        - name: sample-app
+          image: "{{ .Values.sampleApp.image.repository }}:{{ .Values.sampleApp.image.tag }}"
+          imagePullPolicy: {{ .Values.sampleApp.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.sampleApp.service.port }}
+              protocol: TCP
+          env:
+            - name: PORT
+              value: {{ .Values.sampleApp.service.port | quote }}
+            - name: PULSESTREAM_TCP_HOST
+              value: {{ include "pulse-stream.fullname" . | quote }}
+            - name: PULSESTREAM_TCP_PORT
+              value: {{ .Values.pipeline.service.tcpPort | quote }}
+            - name: PULSESTREAM_WS_URL
+              value: {{ printf "ws://%s:%v/ws/ingest" (include "pulse-stream.fullname" .) .Values.pipeline.service.httpPort | quote }}
+            - name: TELEMETRY_EMIT_ENABLED
+              value: {{ .Values.sampleApp.telemetry.emitEnabled | quote }}
+            - name: TELEMETRY_EMIT_INTERVAL
+              value: {{ .Values.sampleApp.telemetry.emitInterval | quote }}
+            - name: TELEMETRY_BATCH_SIZE
+              value: {{ .Values.sampleApp.telemetry.batchSize | quote }}
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: http
+            initialDelaySeconds: 8
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: http
+            initialDelaySeconds: 12
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.sampleApp.resources | nindent 12 }}
+{{- end }}

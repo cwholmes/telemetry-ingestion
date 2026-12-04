@@ -1,0 +1,21 @@
+[package]
+name = "pulse_native"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-copy log parser, PII redactor, and columnar Zstd compressor NIF for PulseStream"
+
+[lib]
+name = "pulse_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+rustler = "0.36"
+nom = "7.1"
+regex = "1.11"
+zstd = "0.13"
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

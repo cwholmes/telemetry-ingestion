@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pulse-stream.fullname" . }}
+  labels:
+    {{- include "pulse-stream.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pipeline
+spec:
+  replicas: {{ .Values.pipeline.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: pipeline
+  template:
+    metadata:
+      labels:
+        {{- include "pulse-stream.labels" . | nindent 8 }}
+        app.kubernetes.io/component: pipeline
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: {{ .Values.pipeline.service.httpPort | quote }}
+    spec:
+      containers:
+        - name: pipeline
+          image: "{{ .Values.pipeline.image.repository }}:{{ .Values.pipeline.image.tag }}"
+          imagePullPolicy: {{ .Values.pipeline.image.pullPolicy }}
+          ports:
+            - name: http-ws
+              containerPort: {{ .Values.pipeline.service.httpPort }}
+              protocol: TCP
+            - name: tcp-ingest
+              containerPort: {{ .Values.pipeline.service.tcpPort }}
+              protocol: TCP
+            - name: epmd
+              containerPort: 4369
+              protocol: TCP
+            - name: dist
+              containerPort: 9100
+              protocol: TCP
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          envFrom:
+            - configMapRef:
+                name: {{ include "pulse-stream.fullname" . }}-config
+            - secretRef:
+                name: {{ include "pulse-stream.fullname" . }}-secrets
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http-ws
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http-ws
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.pipeline.resources | nindent 12 }}

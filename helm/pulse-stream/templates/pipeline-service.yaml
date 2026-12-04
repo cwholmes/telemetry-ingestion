@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pulse-stream.fullname" . }}
+  labels:
+    {{- include "pulse-stream.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pipeline
+spec:
+  type: {{ .Values.pipeline.service.type }}
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: pipeline
+  ports:
+    - name: http-ws
+      port: {{ .Values.pipeline.service.httpPort }}
+      targetPort: http-ws
+      protocol: TCP
+    - name: tcp-ingest
+      port: {{ .Values.pipeline.service.tcpPort }}
+      targetPort: tcp-ingest
+      protocol: TCP
